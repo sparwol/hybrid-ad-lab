@@ -14,17 +14,17 @@ Topology
                           |
         +-----------------+------------------+
         |                                    |
-  [Windows Server 2019 DC]           [Azure AD + M365 Tenant]
+  [Windows Server 2025 DC]           [Azure AD + M365 Tenant]
         |                                    |
-   AD DS, DNS, DHCP                     Synced with AAD Connect
+   AD DS, DNS, DHCP                     Synced with Entra Connect
         |
   [Workstation VM(s)]
 
 ## Components
 Role	Hostname	Notes
-Domain Controller	dc01	AD DS, DNS, optional Certificate Svc
-Workstation	ws01, ws02	Windows 10/11 joined to AD
-AAD Connect	aadconnect01	Syncs to Entra ID
+Domain Controller	dc01	AD DS, DNS, optional Certificate Svc, Windows Server 2025
+Workstation	ws01, ws02	Windows 11 (24H2+) joined to AD
+Entra Connect host	aadconnect01	Entra Connect Sync (classic AAD Connect is end-of-support; use Cloud Sync or Connect Sync v2)
 Attacker VM (Kali)	attacker	For relays, phishing, token abuse
 Azure/M365 Tenant	n/a	Cloud-based Entra ID tenant
 
@@ -39,24 +39,28 @@ Optional: Use Packer or Terraform for automation (coming soon)
 - Ensure the attacker and Windows boxes can all communicate privately.
 
 ### 2. Deploy DC (dc01)
-- Windows Server 2019/2022/2025
+- Windows Server 2025 (PKINIT/key-trust and current delegation defaults match what you'll see
+  on a real current-model estate; drop to 2019/2022 only if you specifically need to test an
+  older baseline)
 - Promote to domain controller:
 - Domain: internal.lab
 - Install AD DS, DNS, DHCP (optional)
 - Create OU structure, test users:
     - admin.internal.lab
     - svc-repl
+    - svc-webapp (SPN set, for Kerberoasting/shadow-credentials scenarios)
     - helpdesk01
     - printer01
 
 ### 3. Workstations (ws01, ws02)
-- Windows 10 or 11
+- Windows 11 (24H2 or later)
 - Join domain: internal.lab
 - Test login with low-priv and admin users
 
-### 4. Azure AD Connect Host (aadconnect01)
-- Windows Server 2019
-- Install Azure AD Connect:
+### 4. Entra Connect Host (aadconnect01)
+- Windows Server 2025
+- Install Microsoft Entra Connect Sync (the AAD Connect v1 agent is retired; Cloud Sync is the
+  lighter-weight alternative where you don't need classic Connect Sync's device-write-back):
     - Enable Password Hash Sync
     - Optionally enable Seamless SSO
     - Use a user-synced account with hybrid identity
@@ -105,17 +109,19 @@ Use Kali Linux or Parrot OS:
 
 ## Sample Attack Paths
 - Kerberoasting → TGT replay → Admin access
-- AAD Connect → MSOL extraction → Cloud pivot
+- Shadow credentials (msDS-KeyCredentialLink) → PKINIT → NT hash recovery → persistence
+- Entra Connect → MSOL/sync-account extraction → Cloud pivot
 - Token theft → Azure CLI → Graph abuse
 - PetitPotam → NTLM Relay → LDAP privilege escalation
-- MFA Fatigue → OAuth Consent Grant → Token Replay
+- MFA fatigue / phishing-resistant-MFA gaps → OAuth consent grant → token replay
 
 ## To Do / Coming Soon
 - Terraform module for Azure baseline
 - PowerShell DSC config for AD users/groups
-- Sigma detection rules and KQL dashboards
+- More Sigma rules and KQL dashboards beyond the kerberoasting/DCSync/password-spray/shadow-credentials set already in `detection/`
 - Local DNS poisoning scenarios
-- Intune policy bypass lab
+- Intune/MDM policy bypass lab
+- FIDO2/passkey and Conditional Access phishing-resistant-auth bypass scenarios
 
 Navigation
 [Back to Lab Index:](README.md)

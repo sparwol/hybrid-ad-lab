@@ -1,0 +1,17 @@
+// DCSync Detection in Windows Event Logs
+// Detects directory-replication rights used from a non-DC host (Event ID 4662)
+// MITRE T1003.006 – DCSync
+
+SecurityEvent
+| where EventID == 4662
+| where ObjectType in (
+    "DS-Replication-Get-Changes",
+    "DS-Replication-Get-Changes-All",
+    "DS-Replication-Get-Changes-In-Filtered-Set"
+)
+| summarize ReplicationEvents = count(), Objects = make_set(ObjectType)
+          by SubjectAccount = Account, Computer, bin(TimeGenerated, 1h)
+| where ReplicationEvents > 0
+// Join against your CMDB/asset list of known Domain Controllers and suppress Computer in that set;
+// anything left is a non-DC host exercising replication rights.
+| order by TimeGenerated desc

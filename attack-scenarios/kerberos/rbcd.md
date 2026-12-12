@@ -71,4 +71,4 @@ Try:
 
 ## Navigation
 ← [Back to Lab Index](../../README.md)
-→ [Related: Unconstrained Delegation Abuse](./unconstraied-delegation.md)
+→ [Related: Unconstrained Delegation Abuse](./unconstrained-delegation.md)

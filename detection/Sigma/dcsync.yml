@@ -1,0 +1,25 @@
+title: DCSync - Directory Replication Rights Used From Non-DC Host
+id: 3c9d8e7f-2a4b-4d1e-8f6a-5b6c7d8e9f0a
+status: experimental
+description: Detects use of directory-replication permissions (Event ID 4662) typically only exercised by domain controllers themselves.
+references:
+    - https://attack.mitre.org/techniques/T1003/006/
+author: hybrid-ad-lab
+date: 2026/12/12
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 4662
+        ObjectType:
+            - 'DS-Replication-Get-Changes'
+            - 'DS-Replication-Get-Changes-All'
+            - 'DS-Replication-Get-Changes-In-Filtered-Set'
+    condition: selection
+    # Suppress for your known Domain Controller computer accounts; anything else firing this
+    # is a DCSync candidate. See detection/KQL/dcsync.kql for the Sentinel equivalent.
+level: high
+tags:
+    - attack.credential_access
+    - attack.t1003.006
